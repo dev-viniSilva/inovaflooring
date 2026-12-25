@@ -31,13 +31,14 @@ const trustPoints = [
 ];
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/mnpappgk";
+const CONTACT_ENDPOINT = "/api/contact";
 
 export function ContactForm() {
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<Partial<Record<keyof FormValues, string>>>({});
   const [status, setStatus] = useState<Status>("idle");
   const rootRef = useRef<HTMLDivElement>(null);
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (status === "success") {
@@ -71,12 +72,13 @@ export function ContactForm() {
 
     setStatus("submitting");
     try {
-      const res = await fetch(FORMSPREE_ENDPOINT, {
+      const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, contactRef: honeypotRef.current?.value ?? "" }),
       });
-      if (res.ok) {
+      const result = res.ok ? await res.json() : null;
+      if (result?.ok === true) {
         setStatus("success");
         setValues(initialValues);
       } else {
@@ -114,6 +116,11 @@ export function ContactForm() {
         </div>
       ) : (
         <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {/* Spam trap: hidden from people and screen readers, but bots fill it in. */}
+          <div className="hidden" aria-hidden="true">
+            <input ref={honeypotRef} type="text" name="contactRef" tabIndex={-1} autoComplete="off" />
+          </div>
+
           <p className={`${sectionLabelClasses} sm:col-span-2`}>Your Info</p>
 
           <div>
@@ -122,6 +129,7 @@ export function ContactForm() {
             </label>
             <input
               id="firstName"
+              maxLength={80}
               type="text"
               autoComplete="given-name"
               value={values.firstName}
@@ -139,6 +147,7 @@ export function ContactForm() {
             </label>
             <input
               id="lastName"
+              maxLength={80}
               type="text"
               autoComplete="family-name"
               value={values.lastName}
@@ -156,6 +165,7 @@ export function ContactForm() {
             </label>
             <input
               id="email"
+              maxLength={254}
               type="email"
               autoComplete="email"
               value={values.email}
@@ -173,6 +183,7 @@ export function ContactForm() {
             </label>
             <input
               id="phone"
+              maxLength={40}
               type="tel"
               autoComplete="tel"
               value={values.phone}
@@ -215,6 +226,7 @@ export function ContactForm() {
             </label>
             <input
               id="squareFootage"
+              maxLength={40}
               type="text"
               inputMode="numeric"
               placeholder="e.g. 800"
@@ -230,6 +242,7 @@ export function ContactForm() {
             </label>
             <textarea
               id="message"
+              maxLength={5000}
               rows={4}
               value={values.message}
               onChange={setField("message")}
