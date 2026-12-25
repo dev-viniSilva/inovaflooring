@@ -6,3 +6,5 @@ dist-ssr
 .env.local
 .DS_Store
 raw-media
+.wrangler
+.dev.vars*
